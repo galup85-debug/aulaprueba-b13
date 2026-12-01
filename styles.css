@@ -350,3 +350,112 @@ body{min-width:280px}
 .insert-question-row .insert-question-btn{border:1px solid #cbdde5;background:#f8fbfc;color:#286477;border-radius:999px;font-size:12px;padding:7px 15px;white-space:normal;max-width:100%;text-align:center}
 .insert-question-row .insert-question-btn:hover{background:#eaf3f6;border-color:#83acbb;color:#154e65}
 @media(max-width:480px){.insert-question-row .insert-question-btn{min-height:40px;width:100%}}
+
+/* v7.0 · Espacio de trabajo docente. Todo el diseño se limita al área autenticada. */
+#teacher-sidebar[hidden],#teacher-menu-btn{display:none!important}
+.teacher-workspace{--nav-width:220px;--workspace-head:108px;background:#f3f6f8}
+.teacher-workspace .institutional-topbar{padding:10px 22px;background:#123746;color:#fff;position:relative;min-height:100px;gap:15px}
+.teacher-workspace .institutional-name,.teacher-workspace .institutional-app,.teacher-workspace .institutional-eyebrow,.teacher-workspace .institutional-author{color:#fff}
+.teacher-workspace .institutional-identity{border-color:#537481}
+.teacher-workspace .top-actions .btn{color:#fff;border-color:#63808a}
+.teacher-workspace .app-version{color:#d9edf2}
+.teacher-workspace #teacher-sidebar{display:flex;position:fixed;z-index:40;top:0;bottom:0;left:0;width:var(--nav-width);padding:15px 10px;flex-direction:column;gap:5px;background:#123746;color:#f3f8fa;overflow:auto;box-shadow:3px 0 12px #12374612}
+.teacher-workspace .institutional-topbar,.teacher-workspace .site-footer{margin-left:var(--nav-width)}
+.teacher-workspace .shell{margin-left:var(--nav-width);margin-right:0;width:calc(100% - var(--nav-width));max-width:none;padding:24px clamp(16px,2vw,32px) 55px}
+.teacher-workspace.nav-collapsed{--nav-width:62px}
+.workspace-nav-head{display:flex;align-items:center;justify-content:space-between;padding:10px 6px 16px;gap:4px;border-bottom:1px solid #ffffff20;margin-bottom:10px}
+.workspace-nav-head b{font-size:13px;white-space:nowrap}
+.workspace-toggle,.workspace-link,.workspace-subnav button{border:0;color:inherit;background:transparent;cursor:pointer;font:inherit}
+.workspace-toggle{width:31px;height:32px;display:grid;place-items:center;flex-shrink:0;border-radius:7px}
+.workspace-toggle:hover,.workspace-link:hover,.workspace-subnav button:hover{background:#ffffff12}
+.workspace-link{display:flex;gap:10px;align-items:center;padding:11px 10px;width:100%;border-radius:8px;text-align:left;font-size:13px;font-weight:650;line-height:1.35;white-space:normal}
+.workspace-link svg{flex:0 0 20px}
+.workspace-link.active,.workspace-subnav button.active{background:#246a7e;color:#fff}
+.workspace-chevron{margin-left:auto}
+.workspace-subnav{display:grid;gap:2px;margin:0 0 7px 15px;padding-left:11px;border-left:1px solid #ffffff25}
+.workspace-subnav button{padding:8px 9px;border-radius:7px;text-align:left;color:#d4e5ec;font-size:12px}
+.nav-collapsed .workspace-nav-head b,.nav-collapsed .workspace-link span,.nav-collapsed .workspace-subnav{display:none}
+.nav-collapsed .workspace-link{justify-content:center;padding:12px 0}
+.nav-collapsed .workspace-nav-head{justify-content:center;padding-left:0;padding-right:0}
+.workspace-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}
+.workspace-heading h1{font-size:clamp(24px,2.6vw,34px);margin:4px 0}
+.workspace-heading p{margin:4px 0;font-size:13px}
+.workspace-quick-grid,.workspace-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.workspace-quick{background:#fff;border:1px solid #dce7eb;border-radius:12px;text-align:left;display:grid;gap:8px;padding:16px;color:#193040;cursor:pointer;min-width:0}
+.workspace-quick svg{color:#216f80}
+.workspace-quick strong{font-size:14px;line-height:1.35}
+.workspace-quick span{color:#637780;font-size:12px}
+.workspace-quick:hover,.workspace-level-card:hover{border-color:#70a7b5;background:#f6fbfc}
+.workspace-section{margin:14px 0;padding:17px}
+.workspace-section h2,.editor-config-card h2,.workspace-actions h2{font-size:16px;color:#193040;margin:0 0 14px}
+.workspace-level-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-bottom:17px}
+.workspace-level-card{border:1px solid #dce7eb;background:#fff;border-radius:9px;padding:10px;display:grid;gap:8px;text-align:left;color:#284a5a;font-size:12px;cursor:pointer}
+.workspace-level-card b{font-size:22px}
+.workspace-level-card.active{border-color:#659aaa;background:#e6f2f4;color:#174e61}
+.workspace-list-tools{align-items:center}
+.workspace-list-tools select{width:auto;min-width:130px}
+.workspace-list-tools .btn{margin-left:auto}
+.teacher-workspace .exam-row{padding:11px 14px;gap:10px}
+.teacher-workspace .exam-row h3{font-size:15px}
+.teacher-workspace .exam-row .btn-row{gap:5px;justify-content:flex-end}
+.teacher-workspace .exam-row .btn.small{padding:5px 8px;font-size:11px}
+.workspace-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,260px);gap:16px;align-items:start}
+.workspace-editor-main,.workspace-actions{min-width:0}
+.workspace-editor-grid .ped-import-grid{margin:0 0 12px;gap:12px;align-items:stretch}
+.workspace-import{padding:13px;background:#fff;border:1px solid #dce7eb;border-radius:12px;display:flex;flex-direction:column;gap:6px}
+.workspace-import h3{margin:0;font-size:14px}
+.workspace-import .hint{margin:0;font-size:11px;line-height:1.4}
+.workspace-import .file-drop-area{padding:12px 8px;margin:5px 0;gap:6px;min-height:130px}
+.workspace-import .file-drop-symbol{width:30px;height:30px}
+.workspace-import .file-drop-symbol svg{width:17px;height:17px}
+.workspace-import .file-drop-area strong{font-size:12px}
+.workspace-import .file-drop-status{font-size:11px;line-height:1.35}
+.workspace-import .ocr-option{margin:4px 0;font-size:11px}
+.workspace-import .ped-import-paste,.workspace-import .workspace-details{margin:3px 0;font-size:12px}
+.workspace-import #ped-spec-review:not(:empty){border-top:1px solid #dce7eb;padding-top:8px}
+.workspace-import #ped-spec-review .table-wrap{max-height:240px;overflow:auto}
+.workspace-import #ped-spec-review thead th,.workspace-spec-table thead th{position:sticky;top:0;z-index:1}
+.workspace-import #ped-spec-review th,.workspace-import #ped-spec-review td,.workspace-spec-table th,.workspace-spec-table td{padding:6px 9px;white-space:normal}
+.workspace-import .pdf-item-list{max-height:300px}
+.editor-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px;background:white;border:1px solid #dce7eb;border-radius:10px;margin:0 0 12px;gap:9px}
+.editor-summary>div{display:flex;gap:5px;flex-direction:column;align-items:center;border-right:1px solid #e3edf0;text-align:center}
+.editor-summary>div:last-child{border:0}
+.editor-summary strong{font-size:19px;color:#174e61}
+.editor-summary span{font-size:11px;color:#59717d}
+.editor-config-card{padding:17px}
+.editor-config-card .field{margin:0 0 13px}
+.editor-config-card textarea{min-height:70px}
+.level-pills{display:flex;flex-wrap:wrap;gap:7px}
+.level-pill{display:inline-flex;position:relative;cursor:pointer;margin:0!important}
+.level-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.level-pill span{display:block;border:1px solid #bcd0d9;border-radius:999px;padding:7px 11px;background:#f8fbfc;color:#3e6575;font-weight:650;font-size:12px;white-space:nowrap}
+.level-pill input:checked+span{color:#fff;background:#20697b;border-color:#20697b}
+.level-pill input:focus-visible+span{outline:2px solid #176987;outline-offset:2px}
+.workspace-details{border-top:1px solid #e2eaee;padding:10px 0;margin:7px 0}
+.workspace-details summary,.workspace-qr-details summary{cursor:pointer;font-size:13px;font-weight:650;color:#315767}
+.workspace-details .integrity-settings{margin:10px 0}
+.workspace-actions{position:sticky;top:12px;display:grid;gap:12px}
+.workspace-actions .card{padding:14px}
+.workspace-action-buttons{display:grid;gap:8px}
+.workspace-action-buttons button{width:100%;white-space:normal;text-align:center;font-size:12px}
+.workspace-qr-details .exam-qr-card{display:block;border:0;padding:0;margin:12px 0 0;box-shadow:none}
+.workspace-qr-details .exam-qr-preview{margin:auto;max-width:160px;padding:7px;min-height:0}
+.workspace-qr-details .exam-qr-information h2{font-size:14px}
+.workspace-qr-details .exam-qr-information p,.workspace-qr-details .exam-qr-url{font-size:11px}
+.workspace-qr-details .btn-row{gap:5px}
+.workspace-questions{margin-top:22px}
+.workspace-questions .question-editor{padding:16px 20px}
+.workspace-questions .question-editor textarea[data-field="prompt"]{min-height:70px}
+.workspace-dialog{width:min(760px,calc(100vw - 30px));max-height:85vh;overflow:auto;border:1px solid #d1e0e7;border-radius:15px;padding:20px;color:#193040;background:#fff}
+.workspace-dialog::backdrop{background:#12374666}
+.workspace-dialog h2{margin:0 0 12px;font-size:19px}
+.workspace-spec-table{max-height:58vh;overflow:auto}
+.workspace-settings{max-width:760px;padding:22px}
+.workspace-stat-grid .card{padding:15px;display:grid;gap:7px}
+.workspace-stat-grid strong{font-size:25px;color:#174e61}
+.teacher-standard .student-list-compact td{padding:10px 12px;line-height:1.4}
+.teacher-standard .student-list-compact td .btn.small{padding:6px 9px}
+@media(max-width:1180px){.workspace-editor-grid{grid-template-columns:minmax(0,1fr) 210px}.workspace-editor-grid .ped-import-grid{grid-template-columns:1fr}.workspace-level-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.teacher-workspace{--nav-width:0px}.teacher-workspace.nav-collapsed{--nav-width:0px}.teacher-workspace .institutional-topbar,.teacher-workspace .site-footer{margin-left:0}.teacher-workspace .shell{width:100%;margin:0;padding:18px 14px 55px}.teacher-workspace #teacher-menu-btn{display:inline-flex!important}.teacher-workspace #teacher-sidebar{display:none;width:220px;top:0}.teacher-workspace.nav-mobile-open #teacher-sidebar{display:flex;box-shadow:0 0 0 100vmax #12374666}.teacher-workspace.nav-mobile-open .workspace-nav-head b,.teacher-workspace.nav-mobile-open .workspace-link span{display:inline}.teacher-workspace.nav-mobile-open .workspace-subnav{display:grid}.teacher-workspace.nav-mobile-open .workspace-link{justify-content:flex-start;padding:11px 10px}.workspace-editor-grid{grid-template-columns:minmax(0,1fr)}.workspace-actions{position:static;grid-template-columns:1fr 1fr}.workspace-editor-grid .ped-import-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-quick-grid,.workspace-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-workspace .institutional-topbar{padding:8px 10px}.teacher-workspace .exam-row .btn-row{justify-content:flex-start}}
+@media(max-width:520px){.workspace-editor-grid .ped-import-grid,.workspace-actions{grid-template-columns:1fr}.workspace-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-heading{align-items:flex-start;flex-wrap:wrap}.workspace-questions .question-editor{padding:13px}.workspace-quick{padding:12px}.editor-summary strong{font-size:16px}.teacher-workspace .institutional-topbar .mode-tag{display:none}}
+@media print{#teacher-sidebar,#teacher-menu-btn{display:none!important}.teacher-workspace .institutional-topbar,.teacher-workspace .shell,.teacher-workspace .site-footer{margin-left:0!important;width:100%!important}}
