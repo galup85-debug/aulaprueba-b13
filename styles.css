@@ -343,3 +343,10 @@ body{min-width:280px}
 #student-join-form .join-course-pill select:focus-visible{outline:2px solid #176987;outline-offset:2px}
 .join-course-pill:after{content:'';position:absolute;right:14px;top:calc(50% - 5px);width:7px;height:7px;border-right:1.6px solid #507486;border-bottom:1.6px solid #507486;transform:rotate(45deg);pointer-events:none}
 @media(max-width:480px){.join-course-pickers{gap:10px}.join-course-pill{flex:1 1 0}#student-join-form .join-course-pill select{font-size:16px;min-height:44px}}
+
+/* v6.2 · Inserción contextual sin salir del lugar de edición. */
+.question-editor{scroll-margin-top:115px}
+.insert-question-row{display:flex;justify-content:center;margin-top:12px;padding-top:12px;border-top:1px solid #e5edf0}
+.insert-question-row .insert-question-btn{border:1px solid #cbdde5;background:#f8fbfc;color:#286477;border-radius:999px;font-size:12px;padding:7px 15px;white-space:normal;max-width:100%;text-align:center}
+.insert-question-row .insert-question-btn:hover{background:#eaf3f6;border-color:#83acbb;color:#154e65}
+@media(max-width:480px){.insert-question-row .insert-question-btn{min-height:40px;width:100%}}
