@@ -313,7 +313,7 @@ function downloadExamQR() {
 /* ========================== PROFESOR =========================== */
 function teacherEntrance(){if(isDemo){setView('teacher-unavailable');app.innerHTML='<div class="narrow card"><h1>Panel docente no disponible</h1><p>La página todavía no está conectada a Supabase. Por seguridad, el panel del profesor no se habilita en la demostración pública.</p><p>Configura Supabase y autoriza el correo docente antes de administrar evaluaciones.</p><button class="btn btn-outline" data-action="home">Volver al ingreso estudiantil</button></div>';return}if(state.teacher)return teacherHome();return teacherLogin()}
 function teacherLogin(){setView('login');app.innerHTML=`<div class="narrow"><section class="hero"><div class="eyebrow">Acceso docente</div><h1>Panel del profesor</h1><p>Ingresa sin contraseña. Recibirás un enlace de acceso en tu correo electrónico.</p></section><div class="card"><form id="login-form"><div class="field"><label for="email">Correo electrónico del docente</label><input id="email" type="email" autocomplete="email" placeholder="docente@liceo.cl" maxlength="254" required /></div><button class="btn block" type="submit">Enviar enlace de acceso</button></form><p class="hint">Abre el enlace desde el mismo navegador o desde el dispositivo en que quieras utilizar el panel. Este acceso requiere una cuenta docente autorizada en Supabase.</p></div></div>`;}
-function examCard(e){return `<article class="exam-row"><div><h3>${esc(e.title)} <span class="pill ${esc(e.status)}">${statusLabel(e.status)}</span></h3><div class="exam-meta"><span>${levelsOf(e).map(n=>LEVEL_LABELS[n]).join(" · ")||"Sin nivel asignado"}</span><span>Código <b>${esc(e.code)}</b></span><span>Tiempo máximo: ${e.duration_minutes} min</span><span>Exigencia: ${exigenciaOf(e)} %</span>${e.shuffle_questions||e.shuffle_options?`<span>Orden aleatorio: ${e.shuffle_questions?'preguntas':''}${e.shuffle_questions&&e.shuffle_options?' y ':''}${e.shuffle_options?'alternativas':''}</span>`:''}<span>${fmt(e.created_at)}</span></div></div><div class="btn-row"><button class="btn btn-outline small" data-action="open-exam" data-id="${e.id}">${e.status==='draft'?'Editar':'Supervisar'}</button><button class="btn btn-outline small" data-action="assign-levels" data-id="${esc(e.id)}">Niveles</button><button class="btn btn-outline small" data-action="duplicate-exam" data-id="${esc(e.id)}">Duplicar prueba</button><button class="btn btn-outline small" data-action="export-exam-script" data-id="${esc(e.id)}">Generar script</button><button class="btn btn-danger small" data-action="delete-exam" data-id="${esc(e.id)}" ${e.status==='published'?'disabled title="Cierra primero esta evaluación"':''}>Eliminar</button></div></article>`;}
+function examCard(e){return `<article class="exam-row"><div><h3>${esc(e.title)} <span class="pill ${esc(e.status)}">${statusLabel(e.status)}</span></h3><div class="exam-meta"><span>${levelsOf(e).map(n=>LEVEL_LABELS[n]).join(" · ")||"Sin nivel asignado"}</span><span>Código <b>${esc(e.code)}</b></span><span>Tiempo máximo: ${e.duration_minutes} min</span><span>Exigencia: ${exigenciaOf(e)} %</span>${e.shuffle_questions||e.shuffle_options?`<span>Orden aleatorio: ${e.shuffle_questions?'preguntas':''}${e.shuffle_questions&&e.shuffle_options?' y ':''}${e.shuffle_options?'alternativas':''}</span>`:''}<span>${fmt(e.created_at)}</span></div></div><div class="btn-row"><button class="btn btn-outline small" data-action="open-exam" data-id="${e.id}">${e.status==='draft'?'Editar':'Supervisar'}</button><button type="button" class="btn btn-analysis small" data-action="analyze-exam" data-id="${esc(e.id)}" title="Abrir resultados y retroalimentación pedagógica">${navIcon('chart')} Análisis</button><button class="btn btn-outline small" data-action="assign-levels" data-id="${esc(e.id)}">Niveles</button><button class="btn btn-outline small" data-action="duplicate-exam" data-id="${esc(e.id)}">Duplicar prueba</button><button class="btn btn-outline small" data-action="export-exam-script" data-id="${esc(e.id)}">Generar script</button><button class="btn btn-danger small" data-action="delete-exam" data-id="${esc(e.id)}" ${e.status==='published'?'disabled title="Cierra primero esta evaluación"':''}>Eliminar</button></div></article>`;}
 
 let workspaceLevel='all',workspaceStatus='all',navExpanded=true,navCollapsed=false,workspaceRequest=0,teacherPrefs=null,prefsOwner=null;
 const teacherViews=['teacher-home','teacher-list','editor','dashboard','pedagogy','teacher-statistics','teacher-settings'];
@@ -946,20 +946,54 @@ let pedGradeReady=false;
 const percentage=v=>v===null||!Number.isFinite(v)?'—':num(v)+' %';
 function pedText(v){return esc(v??'')}
 function pedBar(v){return v===null?'': '<span class="ped-bar"><i style="width:'+Math.max(0,Math.min(100,v))+'%"></i></span>'}
+let pedOrigin={view:'dashboard'},pedRequest=0;
+async function openExamAnalysis(id){
+ if(!isTeacherView()||!['teacher-home','teacher-list'].includes(state.view))return;
+ const exam=state.exams.find(e=>e.id===id);if(!exam)throw Error('Evaluación no encontrada.');
+ pedOrigin={view:state.view,level:workspaceLevel,status:workspaceStatus};
+ state.exam=exam;state.selectedStudent=null;pedagogicalFilter='';pedagogicalStudent='';
+ await openPedagogicalPanel();
+}
+async function returnFromPedagogy(){
+ if(pedOrigin.view==='teacher-home')return teacherHome();
+ if(pedOrigin.view==='teacher-list')return teacherList(pedOrigin.level,pedOrigin.status);
+ return dashboard();
+}
+function pedBackLabel(){return pedOrigin.view==='teacher-home'?'← Inicio':pedOrigin.view==='teacher-list'?'← Mis evaluaciones':'← Supervisión'}
 async function openPedagogicalPanel(){
  if(!state.teacher&&!isDemo)return;
+ const exam=state.exam;if(!exam)throw Error('Evaluación no encontrada.');
+ const request=++pedRequest;
  setView('pedagogy');app.innerHTML='<div class="loading">Cargando análisis pedagógico…</div>';
+ currentPedReport=null;currentPedIndividual=null;
+ const current=()=>state.view==='pedagogy'&&state.exam?.id===exam.id&&request===pedRequest;
  try{
-  state.questions=await teacherQuestions(state.exam);
-  state.snapshot=await teacherSnapshot(state.exam);
-  if(isDemo){pedagogicalGrades=[];pedGradeReady=false}
+  let questions,ped,grades=[],gradeReady=false;
+  if(isDemo){questions=await teacherQuestions(exam);ped=await loadPedagogy(exam)}
   else{
-   const ids=state.questions.filter(q=>q.kind==='short').map(q=>q.id);
-   if(ids.length&&pedagogy.ready){pedagogicalGrades=[];pedGradeReady=true;for(let start=0;;start+=500){const r=await supa.from('qx_manual_scores').select('participant_id,question_id,points').in('question_id',ids).order('participant_id').order('question_id').range(start,start+499);if(r.error){if(!missingPedagogy(r.error))throw r.error;pedagogicalGrades=[];pedGradeReady=false;break}pedagogicalGrades.push(...(r.data||[]));if((r.data||[]).length<500)break}}
-   else{pedagogicalGrades=[];pedGradeReady=!!pedagogy.ready}
+   const [qs,p]=await Promise.all([supa.from('qx_questions').select('*').eq('exam_id',exam.id).order('position'),loadPedagogy(exam)]);
+   ped=p;questions=check(qs).map((q,i)=>({...q,categories:tagsOf(p.specifications[i])}));
   }
+  if(!current())return;
+  const snapshot=await teacherSnapshot(exam);if(!current())return;
+  if(!isDemo&&ped.ready){
+   gradeReady=true;
+   const ids=questions.filter(q=>q.kind==='short').map(q=>q.id);
+   if(ids.length){for(let start=0;;start+=500){
+    const r=await supa.from('qx_manual_scores').select('participant_id,question_id,points').in('question_id',ids).order('participant_id').order('question_id').range(start,start+499);
+    if(!current())return;
+    if(r.error){if(!missingPedagogy(r.error))throw r.error;grades=[];gradeReady=false;break}
+    grades.push(...(r.data||[]));if((r.data||[]).length<500)break;
+   }}
+  }
+  if(!current())return;
+  state.questions=questions;state.snapshot=snapshot;pedagogy=ped;pedagogicalGrades=grades;pedGradeReady=gradeReady;
   renderPedagogy();
- }catch(e){err(e);await dashboard()}
+ }catch(e){
+  if(!current())return;
+  app.innerHTML='<div class="workspace-heading"><div><h1>Resultados y retroalimentación</h1><p>'+esc(exam.title)+'</p></div><button class="btn btn-outline small" data-action="ped-back">'+pedBackLabel()+'</button></div><p class="notice warning">No se pudo cargar el análisis: '+esc(e.message||e)+'</p><button class="btn btn-outline small" data-action="ped-refresh">Reintentar</button>';
+  err(e);
+ }
 }
 function pedFeedbackHTML(report){
  const f=feedback(report);
@@ -1012,7 +1046,8 @@ function renderPedagogy(){
  const chosen=individual?[individual]:pool;
  const report=analyze(state.questions,chosen,state.snapshot.answers||[],pedagogicalGrades,pedagogy.dimensions,pedagogicalLow,pedagogicalHigh);currentPedReport=report;
  const scope=individual?'Informe individual · '+individual.name+' · '+(individual.curso||'Sin curso'):pedagogicalFilter?'Informe del curso · '+pedagogicalFilter:'Informe general · todos los cursos inscritos';
- app.innerHTML='<div class="subhead ped-no-print"><div><div class="eyebrow">Área docente · Análisis pedagógico</div><h1>Resultados y retroalimentación</h1></div><button class="btn btn-outline" data-action="ped-back">← Supervisión</button></div>'+
+ app.innerHTML='<div class="subhead ped-no-print"><div><div class="eyebrow">Área docente · Análisis pedagógico</div><h1>Resultados y retroalimentación</h1><p class="muted mini">'+esc(state.exam.title)+' · '+esc(statusLabel(state.exam.status))+'</p></div><div class="btn-row">'+(pedOrigin.view!=='dashboard'&&state.exam.status!=='draft'?'<button class="btn btn-outline small" data-action="ped-supervise">Supervisión</button>':'')+'<button class="btn btn-outline small" data-action="ped-back">'+pedBackLabel()+'</button></div></div>'+
+ (!report.submitted?'<p class="notice">Todavía no hay entregas para analizar. Los resultados cuantitativos y la retroalimentación basada en desempeño estarán disponibles cuando existan respuestas corregidas.</p>':'')+
  (!pedagogy.ready?'<p class="notice warning">La migración v5 aún no está activa. Se puede analizar la corrección automática existente, pero no guardar categorías ni corregir respuestas abiertas.</p>':'')+
  '<div class="card ped-controls ped-no-print"><div class="ped-category-grid"><div class="field"><label>Curso</label><select id="ped-course"><option value="">Todos los cursos</option>'+courses.map(c=>'<option value="'+esc(c)+'" '+(c===pedagogicalFilter?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select></div><div class="field"><label>Estudiante</label><select id="ped-student"><option value="">Curso completo</option>'+pool.filter(st=>st.submitted_at).map(st=>'<option value="'+esc(st.id)+'" '+(st.id===pedagogicalStudent?'selected':'')+'>'+esc(st.name)+' · '+esc(st.numero_lista??'')+'</option>').join('')+'</select></div><div class="field"><label>Umbral inferior (%)</label><input id="ped-low" type="number" min="0" max="100" value="'+pedagogicalLow+'"></div><div class="field"><label>Umbral superior (%)</label><input id="ped-high" type="number" min="0" max="100" value="'+pedagogicalHigh+'"></div><div class="field"><label>Clase de retroalimentación (min)</label><input id="ped-minutes" type="number" min="10" max="180" value="'+pedagogicalLessonMinutes+'"></div></div><div class="btn-row"><button class="btn btn-green small" data-action="ped-apply-filters">Aplicar filtros</button><button class="btn btn-outline small" data-action="ped-refresh">Actualizar resultados</button><button class="btn btn-outline small" data-action="ped-print">Descargar informe PDF (2 páginas)</button><button class="btn btn-outline small" data-action="ped-csv">Exportar CSV pedagógico</button>'+(individual?'<button class="btn btn-outline small" data-action="ped-email" '+(!individual.email?'disabled':'')+'>Preparar correo de retroalimentación</button>':'')+'</div></div>'+
  pedManualHTML(individual)+pedReportHTML(report,scope)+
@@ -1355,6 +1390,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='save-preferences'){b.disabled=true;try{await saveTeacherPrefs()}finally{b.disabled=false}return}
  if(a==='close-workspace-dialog'){b.closest('dialog')?.close();return}
  if(a==='open-exam'){await openExam(b.dataset.id);return}
+ if(a==='analyze-exam'){await openExamAnalysis(b.dataset.id);return}
  if(a==='duplicate-exam'){b.disabled=true;try{await duplicateExam(b.dataset.id)}finally{b.disabled=false}return}
  if(a==='remove-participant'){b.disabled=true;try{await removeParticipant(b.dataset.id)}finally{b.disabled=false}return}
  if(a==='delete-exam'){b.disabled=true;try{await deleteExam(b.dataset.id)}finally{b.disabled=false}return}
@@ -1388,8 +1424,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='duration-preset'){const field=$('#exam-duration');if(field){field.value=b.dataset.minutes;field.focus()}return}
   if(a==='download-qr'){downloadExamQR();toast('Código QR descargado');return}
   if(a==='copy-link'){const url=examJoinUrl(state.exam);await navigator.clipboard.writeText(url);toast('Enlace de ingreso copiado');return}
- if(a==='open-pedagogy'){pedagogicalFilter='';pedagogicalStudent='';await openPedagogicalPanel();return}
- if(a==='ped-back'){await dashboard();return}
+ if(a==='open-pedagogy'){pedOrigin={view:'dashboard'};pedagogicalFilter='';pedagogicalStudent='';await openPedagogicalPanel();return}
+ if(a==='ped-back'){await returnFromPedagogy();return}
+ if(a==='ped-supervise'){if(state.exam?.status!=='draft')await dashboard();return}
  if(a==='ped-apply-filters'){pedApplyFilters();return}
  if(a==='ped-refresh'){await openPedagogicalPanel();return}
  if(a==='ped-individual'){pedagogicalStudent=b.dataset.id;renderPedagogy();return}
