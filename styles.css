@@ -510,8 +510,8 @@ body{min-width:280px}
 .teacher-workspace .workspace-quick:hover,.teacher-workspace .workspace-level-card:not(.active):hover{background:#f0f6fc;border-color:#8cb7d5}
 .teacher-workspace .editor-summary strong,.teacher-workspace .workspace-stat-grid strong,.teacher-workspace .ped-kpis strong,.teacher-workspace .stat-number{color:var(--inst-navy)}
 .teacher-workspace .stat-number.alert{color:var(--inst-red)}
-.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger){background:var(--inst-blue);color:#fff}
-.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger):hover:not(:disabled){background:var(--inst-blue-hover)}
+.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger):not(.btn-analysis){background:var(--inst-blue);color:#fff}
+.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger):not(.btn-analysis):hover:not(:disabled){background:var(--inst-blue-hover)}
 .teacher-workspace .btn-outline{background:#fff;color:var(--inst-navy);border-color:#b9cddd}
 .teacher-workspace .btn-outline:hover:not(:disabled){background:#eaf2fa;border-color:#82a8c5}
 .teacher-workspace .btn-ghost{color:var(--inst-navy)}
@@ -560,3 +560,8 @@ body{min-width:280px}
 .teacher-workspace .workspace-dialog::backdrop{background:#042d5b66}
 .teacher-workspace #toast{background:var(--inst-navy);color:white}
 @media print{.teacher-workspace::before{display:none}.teacher-workspace .institutional-topbar{background:#fff!important;color:var(--inst-navy)!important}.teacher-workspace .institutional-topbar .institutional-name,.teacher-workspace .institutional-topbar .institutional-app,.teacher-workspace .institutional-topbar .institutional-eyebrow,.teacher-workspace .institutional-topbar .institutional-author,.teacher-workspace .institutional-topbar .institutional-app b{color:var(--inst-navy)!important}}
+
+/* v7.2 · Acceso directo al análisis de cada evaluación. */
+.teacher-workspace .exam-row .btn-row .btn.btn-analysis{display:inline-flex;align-items:center;justify-content:center;gap:5px;background:#eaf2fa;color:#042d5b;border:1px solid #b9cddd;white-space:nowrap}
+.teacher-workspace .exam-row .btn-row .btn.btn-analysis:hover:not(:disabled){background:#d7ecf1;color:#042d5b;border-color:#82a8c5}
+.teacher-workspace .btn-analysis svg{width:14px;height:14px;flex-shrink:0}
