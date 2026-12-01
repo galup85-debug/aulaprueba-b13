@@ -459,3 +459,104 @@ body{min-width:280px}
 @media(max-width:850px){.teacher-workspace{--nav-width:0px}.teacher-workspace.nav-collapsed{--nav-width:0px}.teacher-workspace .institutional-topbar,.teacher-workspace .site-footer{margin-left:0}.teacher-workspace .shell{width:100%;margin:0;padding:18px 14px 55px}.teacher-workspace #teacher-menu-btn{display:inline-flex!important}.teacher-workspace #teacher-sidebar{display:none;width:220px;top:0}.teacher-workspace.nav-mobile-open #teacher-sidebar{display:flex;box-shadow:0 0 0 100vmax #12374666}.teacher-workspace.nav-mobile-open .workspace-nav-head b,.teacher-workspace.nav-mobile-open .workspace-link span{display:inline}.teacher-workspace.nav-mobile-open .workspace-subnav{display:grid}.teacher-workspace.nav-mobile-open .workspace-link{justify-content:flex-start;padding:11px 10px}.workspace-editor-grid{grid-template-columns:minmax(0,1fr)}.workspace-actions{position:static;grid-template-columns:1fr 1fr}.workspace-editor-grid .ped-import-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-quick-grid,.workspace-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-workspace .institutional-topbar{padding:8px 10px}.teacher-workspace .exam-row .btn-row{justify-content:flex-start}}
 @media(max-width:520px){.workspace-editor-grid .ped-import-grid,.workspace-actions{grid-template-columns:1fr}.workspace-level-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-heading{align-items:flex-start;flex-wrap:wrap}.workspace-questions .question-editor{padding:13px}.workspace-quick{padding:12px}.editor-summary strong{font-size:16px}.teacher-workspace .institutional-topbar .mode-tag{display:none}}
 @media print{#teacher-sidebar,#teacher-menu-btn{display:none!important}.teacher-workspace .institutional-topbar,.teacher-workspace .shell,.teacher-workspace .site-footer{margin-left:0!important;width:100%!important}}
+
+/* v7.1 · Identidad institucional SOFOFA: fondos neutros y acentos funcionales.
+   Solo panel docente autenticado; no modifica la interfaz del estudiante. */
+.teacher-workspace{
+ --inst-navy:#042d5b;
+ --inst-blue:#0068b5;
+ --inst-blue-hover:#00528f;
+ --inst-cyan:#d7ecf1;
+ --inst-surface:#ffffff;
+ --inst-bg:#f7f9fc;
+ --inst-text:#152c46;
+ --inst-muted:#526579;
+ --inst-border:#d9e3ed;
+ --inst-green:#17663a;
+ --inst-green-bg:#e7f5ec;
+ --inst-red:#b51d42;
+ --inst-red-bg:#fcebf0;
+ --inst-orange:#8a4c00;
+ --inst-orange-bg:#fff4e5;
+ --inst-yellow:#ffd500;
+ background:var(--inst-bg);color:var(--inst-text)
+}
+.teacher-workspace::before{content:"";position:fixed;top:0;left:0;right:0;height:4px;z-index:80;pointer-events:none;background:linear-gradient(90deg,#037dd7 0 25%,#fb9004 25% 50%,#e8054c 50% 75%,#04be59 75% 100%)}
+.teacher-workspace .institutional-topbar,.teacher-workspace #teacher-sidebar{background:var(--inst-navy)}
+.teacher-workspace .institutional-topbar::after{display:none}
+.teacher-workspace .institutional-topbar{border-bottom:1px solid #cbd8e6}
+.teacher-workspace .institutional-identity{border-color:#ffffff42}
+.teacher-workspace .institutional-app b,.teacher-workspace .institutional-author{color:#d7ecf1!important}
+.teacher-workspace .institutional-topbar .mode-tag{background:#ffffff12;color:#e7f2fb;border-color:#ffffff45}
+.teacher-workspace .institutional-topbar .app-version{color:#d7ecf1}
+.teacher-workspace .institutional-topbar .btn-ghost:hover:not(:disabled){color:#fff;background:#ffffff20}
+.teacher-workspace .workspace-subnav button{color:#d7ecf1}
+.teacher-workspace .workspace-link.active,.teacher-workspace .workspace-subnav button.active{background:var(--inst-cyan);color:var(--inst-navy)}
+.teacher-workspace .workspace-link:not(.active):hover,.teacher-workspace .workspace-subnav button:not(.active):hover{background:#ffffff16}
+.teacher-workspace .workspace-quick-grid .workspace-quick{border-left:4px solid #037dd7}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(2){border-left-color:#042d5b}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(3){border-left-color:#04be59}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(4){border-left-color:#fb9004}
+.teacher-workspace .workspace-quick svg{color:var(--inst-blue)}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(2) svg{color:var(--inst-navy)}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(3) svg{color:var(--inst-green)}
+.teacher-workspace .workspace-quick-grid .workspace-quick:nth-child(4) svg{color:var(--inst-orange)}
+.teacher-workspace h1,.teacher-workspace h2,.teacher-workspace h3,.teacher-workspace .section-title,.teacher-workspace .workspace-quick strong{color:var(--inst-navy)}
+.teacher-workspace .eyebrow,.teacher-workspace .code,.teacher-workspace .a{color:var(--inst-blue)}
+.teacher-workspace .muted,.teacher-workspace .hint,.teacher-workspace .field .hint,.teacher-workspace .exam-meta,.teacher-workspace .stat-label,.teacher-workspace .event-time,.teacher-workspace .site-footer,.teacher-workspace .workspace-quick span,.teacher-workspace .editor-summary span{color:var(--inst-muted)}
+.teacher-workspace .card,.teacher-workspace .question-editor,.teacher-workspace .exam-row,.teacher-workspace .workspace-quick,.teacher-workspace .workspace-level-card,.teacher-workspace .editor-summary,.teacher-workspace .workspace-import,.teacher-workspace .stat,.teacher-workspace .table-wrap,.teacher-workspace .workspace-dialog{background:var(--inst-surface);border-color:var(--inst-border)}
+.teacher-workspace .workspace-level-card{color:var(--inst-navy)}
+.teacher-workspace .workspace-level-card.active{background:var(--inst-cyan);border-color:#78a7be;color:var(--inst-navy)}
+.teacher-workspace .workspace-quick:hover,.teacher-workspace .workspace-level-card:not(.active):hover{background:#f0f6fc;border-color:#8cb7d5}
+.teacher-workspace .editor-summary strong,.teacher-workspace .workspace-stat-grid strong,.teacher-workspace .ped-kpis strong,.teacher-workspace .stat-number{color:var(--inst-navy)}
+.teacher-workspace .stat-number.alert{color:var(--inst-red)}
+.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger){background:var(--inst-blue);color:#fff}
+.teacher-workspace .btn:not(.btn-outline):not(.btn-ghost):not(.btn-green):not(.btn-danger):hover:not(:disabled){background:var(--inst-blue-hover)}
+.teacher-workspace .btn-outline{background:#fff;color:var(--inst-navy);border-color:#b9cddd}
+.teacher-workspace .btn-outline:hover:not(:disabled){background:#eaf2fa;border-color:#82a8c5}
+.teacher-workspace .btn-ghost{color:var(--inst-navy)}
+.teacher-workspace .btn-ghost:hover:not(:disabled){background:#eaf2fa}
+.teacher-workspace .institutional-topbar .btn-ghost{color:#fff}
+.teacher-workspace .institutional-topbar .btn-ghost:hover:not(:disabled){background:#ffffff20}
+.teacher-workspace .btn-green{background:var(--inst-green);color:#fff}
+.teacher-workspace .btn-green:hover:not(:disabled){background:#104d2a}
+.teacher-workspace .btn-danger{background:var(--inst-red);color:#fff}
+.teacher-workspace .btn-danger:hover:not(:disabled){background:#8e1533}
+.teacher-workspace .field label,.teacher-workspace .field-label,.teacher-workspace .workspace-details summary,.teacher-workspace .workspace-qr-details summary{color:var(--inst-navy)}
+.teacher-workspace .field input,.teacher-workspace .field textarea,.teacher-workspace .field select,.teacher-workspace .input{color:var(--inst-text);border-color:#c5d4e3}
+.teacher-workspace .field input:focus,.teacher-workspace .field textarea:focus,.teacher-workspace .field select:focus,.teacher-workspace .input:focus{border-color:var(--inst-blue);box-shadow:0 0 0 3px #0068b51f}
+.teacher-workspace button:focus-visible,.teacher-workspace select:focus-visible,.teacher-workspace summary:focus-visible,.teacher-workspace .level-pill input:focus-visible+span{outline:2px solid var(--inst-blue);outline-offset:3px}
+.teacher-workspace #teacher-sidebar button:focus-visible,.teacher-workspace .institutional-topbar button:focus-visible{outline-color:#fff}
+.teacher-workspace input[type=checkbox],.teacher-workspace input[type=radio]{accent-color:var(--inst-blue)}
+.teacher-workspace .level-pill span,.teacher-workspace .question-mode select,.teacher-workspace .insert-question-row .insert-question-btn{background:#f4f8fc;color:var(--inst-navy);border-color:#bdcfdf}
+.teacher-workspace .level-pill input:checked+span{background:var(--inst-blue);color:#fff;border-color:var(--inst-blue)}
+.teacher-workspace .question-mathematical .question-mode select{background:var(--inst-cyan);border-color:#83adbf;color:var(--inst-navy)}
+.teacher-workspace .question-mode::after{border-color:var(--inst-navy)}
+.teacher-workspace .insert-question-row .insert-question-btn:hover{background:#eaf2fa;color:var(--inst-navy);border-color:#82a8c5}
+.teacher-workspace .pill{background:#e9eff6;color:#465d77}
+.teacher-workspace .pill.published{background:var(--inst-green-bg);color:var(--inst-green)}
+.teacher-workspace .pill.closed{background:var(--inst-cyan);color:var(--inst-navy)}
+.teacher-workspace .pill.draft{background:#eef1f5;color:#4b5d71}
+.teacher-workspace .notice{background:#edf5fc;color:#254b72;border-color:#c7ddef}
+.teacher-workspace .notice.warning,.teacher-workspace .warning{background:var(--inst-orange-bg);color:var(--inst-orange);border-color:#efd6ad}
+.teacher-workspace .danger-notice{background:var(--inst-red-bg);color:var(--inst-red);border-color:#efbfd0}
+.teacher-workspace .badge-alert,.teacher-workspace .event-type{background:var(--inst-orange-bg);color:var(--inst-orange)}
+.teacher-workspace .error,.teacher-workspace .file-drop-status.file-drop-error,.teacher-workspace .math-invalid{color:var(--inst-red)}
+.teacher-workspace .pdf-key{color:var(--inst-green)}
+.teacher-workspace .file-drop-area{background:#f2f7fc;border-color:#b0cbe1}
+.teacher-workspace .file-drop-area[data-drop-kind="spec"]{background:#f0f7fb;border-color:#a6c5d8}
+.teacher-workspace .file-drop-symbol,.teacher-workspace .file-drop-area[data-drop-kind="spec"] .file-drop-symbol{background:#e3eef8;color:var(--inst-blue)}
+.teacher-workspace .file-drop-area.file-drop-active{background:var(--inst-cyan);border-color:var(--inst-blue);box-shadow:inset 0 0 0 1px var(--inst-blue)}
+.teacher-workspace .file-drop-status,.teacher-workspace .file-drop-area strong{color:var(--inst-text)}
+.teacher-workspace .math-editor,.teacher-workspace .integrity-settings,.teacher-workspace .ped-kpis>div,.teacher-workspace .exam-qr-url{background:#f5f8fc;border-color:var(--inst-border)}
+.teacher-workspace .math-editor-heading,.teacher-workspace .integrity-settings h3,.teacher-workspace .math-preview-label{color:var(--inst-navy)}
+.teacher-workspace th{background:#eef4fa;color:#405a76}
+.teacher-workspace td{border-bottom-color:#e7edf4}
+.teacher-workspace tr:hover td{background:#f6f9fc}
+.teacher-workspace .ped-bar{background:#e1ebf5}
+.teacher-workspace .ped-bar i{background:var(--inst-blue)}
+.teacher-workspace .integrity-help-btn{background:#eef4fa;color:var(--inst-navy);border-color:#afc4d8}
+.teacher-workspace .integrity-tooltip{background:rgba(247,249,252,.96);color:var(--inst-navy);border-color:#bdcfdf}
+.teacher-workspace .workspace-dialog::backdrop{background:#042d5b66}
+.teacher-workspace #toast{background:var(--inst-navy);color:white}
+@media print{.teacher-workspace::before{display:none}.teacher-workspace .institutional-topbar{background:#fff!important;color:var(--inst-navy)!important}.teacher-workspace .institutional-topbar .institutional-name,.teacher-workspace .institutional-topbar .institutional-app,.teacher-workspace .institutional-topbar .institutional-eyebrow,.teacher-workspace .institutional-topbar .institutional-author,.teacher-workspace .institutional-topbar .institutional-app b{color:var(--inst-navy)!important}}
