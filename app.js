@@ -256,7 +256,7 @@ function qrImageData(exam) {
 }
 function insertExamQR(exam) {
   const dashboardStats = app.querySelector('.stats');
-  const editorCard = app.querySelector('.form-columns section > .card');
+  const editorCard = app.querySelector('#workspace-qr-host')||app.querySelector('.form-columns section > .card');
   if(!dashboardStats && !editorCard) return;
   const section = document.createElement('section');
   section.className = 'card exam-qr-card';
@@ -277,7 +277,7 @@ function insertExamQR(exam) {
       '</div>'+
     '</div>';
   if(dashboardStats) dashboardStats.before(section);
-  else editorCard.after(section);
+  else if(editorCard.id==='workspace-qr-host')editorCard.append(section);else editorCard.after(section);
   const preview = section.querySelector('#exam-qr-preview');
   try {
     const data = qrImageData(exam);
@@ -373,6 +373,53 @@ async function saveAssignedLevels(id){
  if(state.exam?.id===id)state.exam=updated;$('#assign-level-dialog')?.close();toast('Niveles actualizados.');if(state.view==='teacher-home')await teacherHome();else renderWorkspaceList();
 }
 
+
+async function teacherSettings(){
+ const request=++workspaceRequest;setView('teacher-settings');app.innerHTML='<div class="loading">Cargando preferencias…</div>';
+ try{const p=await loadTeacherPrefs();if(request!==workspaceRequest||state.view!=='teacher-settings')return;
+ app.innerHTML=workspaceTitle('Configuración','Preferencias para las próximas evaluaciones. No modifican las pruebas existentes.')+
+ '<section class="card workspace-settings"><div class="editor-grid"><div class="field"><label for="prefs-duration">Duración predeterminada (minutos)</label><input id="prefs-duration" type="number" min="1" max="300" value="'+p.duration_minutes+'"></div><div class="field"><label for="prefs-exigencia">Exigencia predeterminada (%)</label><input id="prefs-exigencia" type="number" min="1" max="99" value="'+p.exigencia+'"></div></div>'+
+ [['resultado_inmediato','Retroalimentación inmediata'],['shuffle_questions','Aleatorizar preguntas'],['shuffle_options','Aleatorizar alternativas']].map(([k,v])=>'<label class="ocr-option"><input type="checkbox" id="prefs-'+k+'" '+(p[k]?'checked':'')+'> '+v+'</label>').join('')+
+ '<details class="workspace-details"><summary>Medidas de integridad predeterminadas</summary>'+INTEGRITY_FIELDS.map(([k,v])=>'<label class="ocr-option"><input type="checkbox" id="prefs-integrity-'+k+'" '+(p.integrity[k]?'checked':'')+'> '+esc(v)+'</label>').join('')+'</details><div class="field"><label for="prefs-density">Densidad del listado docente</label><select id="prefs-density"><option value="compact" '+(p.density==='compact'?'selected':'')+'>Compacta</option><option value="standard" '+(p.density==='standard'?'selected':'')+'>Estándar</option></select></div><button class="btn btn-green" data-action="save-preferences">Guardar preferencias</button></section>';
+ }catch(e){if(request===workspaceRequest&&state.view==='teacher-settings'){app.innerHTML='<p class="notice warning">'+esc(e.message||e)+'</p>';err(e)}}
+}
+async function saveTeacherPrefs(){
+ const duration=Number($('#prefs-duration').value),exigencia=Number($('#prefs-exigencia').value);
+ if(!Number.isInteger(duration)||duration<1||duration>300||!Number.isInteger(exigencia)||exigencia<1||exigencia>99)throw Error('Revisa duración (1–300) y exigencia (1–99).');
+ const p=prefsOf({duration_minutes:duration,exigencia,resultado_inmediato:$('#prefs-resultado_inmediato').checked,shuffle_questions:$('#prefs-shuffle_questions').checked,shuffle_options:$('#prefs-shuffle_options').checked,integrity:Object.fromEntries(INTEGRITY_FIELDS.map(([k])=>[k,$('#prefs-integrity-'+k).checked])),density:$('#prefs-density').value},integrityOf({}));
+ const r=await supa.from('qx_teacher_preferences').upsert({teacher_id:state.teacher.id,preferences:p},{onConflict:'teacher_id'});check(r);teacherPrefs=p;syncWorkspace();toast('Preferencias guardadas.');
+}
+async function teacherStatistics(){
+ const request=++workspaceRequest;setView('teacher-statistics');app.innerHTML=workspaceTitle('Estadísticas','Rendimiento transversal de las evaluaciones entregadas.')+'<div class="card loading" id="stats-progress">Cargando evaluaciones…</div>';
+ const current=()=>state.view==='teacher-statistics'&&request===workspaceRequest;
+ try{
+  const exams=(await teacherExams()).filter(e=>e.status!=='draft');const records=[],failures=[];
+  for(let j=0;j<exams.length;j++){
+   if(!current())return;const e=exams[j];$('#stats-progress').textContent='Analizando '+(j+1)+' de '+exams.length+' evaluaciones…';
+   try{
+    const [snap,qs,ped]=await Promise.all([teacherSnapshot(e),supa.from('qx_questions').select('*').eq('exam_id',e.id).order('position'),loadPedagogy(e)]);
+    if(!current())return;const questions=check(qs).map((q,i)=>({...q,categories:tagsOf(ped.specifications[i])}));let manual=[];
+    const ids=questions.filter(q=>q.kind==='short').map(q=>q.id);
+    if(ids.length){for(let offset=0;;offset+=500){const result=check(await supa.from('qx_manual_scores').select('participant_id,question_id,points').in('question_id',ids).order('participant_id').order('question_id').range(offset,offset+499));manual.push(...result);if(result.length<500)break;if(!current())return}}
+    const report=analyze(questions,snap.students||[],snap.answers||[],manual,ped.dimensions);
+    for(const i of report.individual){const parsed=parseSchoolCourse(i.student.curso);records.push({grade:!i.pending&&i.max>0?gradeOf(i.earned,i.max,exigenciaOf(e)):null,level:parsed.level?LEVEL_LABELS[parsed.level]:'Sin nivel identificado',course:parsed.level?schoolCourse(parsed.level,parsed.letter):i.student.curso||'Sin curso',examId:e.id,examTitle:e.title,date:e.created_at,dimensions:i.dimensions})}
+   }catch(error){failures.push(e.title+': '+(error.message||error))}
+  }
+  if(!current())return;renderWorkspaceStats(summarizeAcross(records),exams.length,failures);
+ }catch(e){if(current()){app.innerHTML=workspaceTitle('Estadísticas','No se pudieron cargar los datos.')+'<p class="notice warning">'+esc(e.message||e)+'</p>';err(e)}}
+}
+function renderWorkspaceStats(r,count,failures){
+ const fmtPct=x=>x==null?'—':num(x)+' %';
+ const rows=arr=>'<div class="table-wrap"><table><thead><tr><th>Grupo</th><th>Entregas corregidas</th><th>Nota promedio</th><th>Aprobación</th></tr></thead><tbody>'+arr.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.count+'</td><td>'+gradeLabel(x.mean)+'</td><td>'+fmtPct(x.approval)+'</td></tr>').join('')+'</tbody></table></div>';
+ const section=(title,html)=>'<section class="card workspace-section"><h2>'+title+'</h2>'+html+'</section>';
+ app.innerHTML=workspaceTitle('Estadísticas','Resultados acumulados por evaluación y curso real declarado al ingresar.')+
+ '<div class="workspace-stat-grid">'+[['Evaluaciones revisadas',count-failures.length],['Entregas corregidas',r.count],['Nota promedio',gradeLabel(r.mean)],['Aprobación',fmtPct(r.approval)]].map(([k,v])=>'<div class="card"><span class="hint">'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>'+
+ '<p class="hint">Cada entrega corregida cuenta una vez, aunque la prueba pertenezca a varios niveles. Se excluyen '+r.excluded+' entregas pendientes o sin puntaje. Los promedios comparan instrumentos distintos; no son notas anuales ni seguimiento longitudinal del mismo alumno.</p>'+
+ (failures.length?'<details class="notice warning"><summary>'+failures.length+' evaluaciones no pudieron analizarse</summary>'+failures.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>':'')+
+ (r.count?section('Rendimiento por nivel',rows(r.levels))+section('Rendimiento por curso',rows(r.courses))+section('Resultados por evaluación (orden cronológico)',rows(r.exams))+section('Logro por dimensión y categoría',r.categories.length?'<div class="table-wrap"><table><thead><tr><th>Dimensión / categoría</th><th>Logro sobre puntos corregidos</th><th>Entregas</th></tr></thead><tbody>'+r.categories.map(g=>'<tr><td>'+esc(g.name)+'</td><td>'+fmtPct(g.pct)+'</td><td>'+g.count+'</td></tr>').join('')+'</tbody></table></div>':'<p class="hint">Sin categorías evaluadas.</p>'):'<div class="card empty">Todavía no hay entregas completamente corregidas.</div>')+
+ '<button class="btn btn-outline small" data-action="workspace-stats">Actualizar estadísticas</button>';
+}
+
 let teacherMutationBusy=false;
 async function duplicateExam(id){
  if(teacherMutationBusy)return;
@@ -432,7 +479,17 @@ function collectIntegrity(exam){return Object.fromEntries(INTEGRITY_FIELDS.map((
 function draftQuestion(){return {editor_mode:'textual',kind:'single',prompt:'',options:['','','',''],correct:[],points:1};}
 async function newExam(){try{const p=await loadTeacherPrefs(),{density,...defaults}=p;const e={title:'Nueva evaluación',description:'',code:code(),status:'draft',...defaults,levels:[1,2,3,4].includes(Number(workspaceLevel))?[Number(workspaceLevel)]:[]};state.exam=await teacherCreate(e);pedagogy=await loadPedagogy(state.exam);state.questions=[];state.draft=[draftQuestion()];editor()}catch(ex){err(ex)}}
 async function openExam(id){const exam=state.exams.find(x=>x.id===id)||state.exam;if(!exam)return;state.exam=exam;try{state.questions=await teacherQuestions(exam);state.draft=copy(state.questions);if(exam.status==='draft'){if(!state.draft.length)state.draft=[draftQuestion()];editor()}else dashboard()}catch(e){err(e)}}
-function editor(){if(pendingPdf&&pendingPdf.examId!==state.exam?.id)pendingPdf=null;setView('editor');const ex=state.exam;app.innerHTML=`<div class="subhead"><div><div class="eyebrow">Editor de pruebas · Borrador</div><h1>Configurar evaluación</h1></div><button class="btn btn-ghost" data-action="teacher-list">← Mis evaluaciones</button></div><div class="ped-import-grid">${examImportHTML()}${specEditorHTML()}</div><div class="form-columns"><section><div class="card" style="margin-bottom:19px"><div class="field"><label for="exam-title">Título de la evaluación</label><input id="exam-title" maxlength="200" value="${esc(ex.title)}" /></div><div class="field"><label for="exam-description">Instrucciones para los estudiantes</label><textarea id="exam-description">${esc(ex.description)}</textarea></div><div class="field"><label for="exam-duration">Tiempo máximo para rendir la prueba (minutos)</label><input type="number" min="1" max="300" id="exam-duration" value="${ex.duration_minutes}" /><p class="hint">De 1 a 300 minutos. Comienza con el primer ingreso de cada estudiante y no se reinicia al actualizar la página. Al finalizar, se bloquean las respuestas y se registra la entrega.</p><div class="btn-row exam-duration-presets"><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="30">30 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="45">45 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="60">60 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="90">90 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="120">120 min</button></div></div><div class="field"><label for="exam-exigencia">Porcentaje de exigencia (%)</label><input id="exam-exigencia" type="number" min="1" max="99" step="1" value="${exigenciaOf(ex)}"><p class="hint">Nota 4,0 al alcanzar este porcentaje. Escala de 1,0 a 7,0.</p></div><div class="field"><label class="ocr-option"><input type="checkbox" id="exam-immediate" ${ex.resultado_inmediato!==false?"checked":""}> Entregar puntaje, nota y retroalimentación cualitativa al finalizar (solo alternativas)</label><p class="hint">No se muestran aciertos, errores, categorías específicas ni la pauta.</p></div><section class="shuffle-settings"><h3>Orden de la evaluación</h3><label class="ocr-option"><input type="checkbox" id="exam-shuffle-questions" ${ex.shuffle_questions?'checked':''}> Aleatorizar preguntas para cada estudiante</label><label class="ocr-option"><input type="checkbox" id="exam-shuffle-options" ${ex.shuffle_options?'checked':''}> Aleatorizar alternativas para cada estudiante</label><p class="hint">Se conserva la pauta, los puntajes y las categorías originales. El orden de cada intento permanece estable al recargar. Desactiva la opción correspondiente si hay preguntas que dependen de las anteriores o alternativas como «todas las anteriores».</p></section>${integrityEditor(ex)}<div class="field"><label>Código de acceso</label><span class="code">${esc(ex.code)}</span></div></div><div class="subhead"><h2 class="section-title" style="margin:0">Preguntas <span class="pill">${state.draft.length}</span></h2><button class="btn btn-outline small" data-action="add-question">+ Añadir pregunta</button></div><div class="stack" id="question-editors">${state.draft.map(questionEditorHTML).join('')}</div><div class="btn-row" style="margin-top:22px"><button class="btn btn-outline" data-action="save-draft">Guardar borrador</button><button class="btn btn-green" data-action="publish">Guardar y publicar</button></div></section><aside>${scriptExportCard()}<div class="notice warning" style="margin-top:15px">El importador extrae solo preguntas y alternativas. Revisa el orden, la pauta y los enunciados; añade manualmente los textos de lectura o imágenes imprescindibles. El OCR puede cometer errores.</div></aside></div>`;insertExamQR(ex);if(pendingPdf?.examId===ex.id)showPDFReview(pendingPdf);}
+function editor(){if(pendingPdf&&pendingPdf.examId!==state.exam?.id)pendingPdf=null;setView('editor');const ex=state.exam;
+ app.innerHTML=`<div class="workspace-heading"><div><div class="eyebrow">Editor de pruebas · Borrador</div><h1>Configurar evaluación</h1></div><button class="btn btn-ghost small" data-action="teacher-list">← Mis evaluaciones</button></div>
+ <div class="workspace-editor-grid"><div class="workspace-editor-main"><div class="ped-import-grid">${examImportHTML()}${specEditorHTML()}</div><div class="editor-summary" id="editor-summary">${editorSummary()}</div><section class="card editor-config-card"><h2>Configuración de la evaluación</h2><div class="field"><label for="exam-title">Título de la evaluación</label><input id="exam-title" maxlength="200" value="${esc(ex.title)}" /></div><div class="field"><label>Niveles de aplicación</label>${levelPills(levelsOf(ex))}<p class="hint">Selecciona uno o varios niveles para organizar la prueba.</p></div><div class="field"><label for="exam-description">Instrucciones para los estudiantes</label><textarea id="exam-description">${esc(ex.description)}</textarea></div><div class="field"><label for="exam-duration">Tiempo máximo para rendir la prueba (minutos)</label><input type="number" min="1" max="300" id="exam-duration" value="${ex.duration_minutes}" /><p class="hint">El tiempo comienza al ingresar y no se reinicia al recargar.</p><div class="btn-row exam-duration-presets"><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="30">30 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="45">45 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="60">60 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="90">90 min</button><button type="button" class="btn btn-outline small" data-action="duration-preset" data-minutes="120">120 min</button></div></div><div class="field"><label for="exam-exigencia">Porcentaje de exigencia (%)</label><input id="exam-exigencia" type="number" min="1" max="99" step="1" value="${exigenciaOf(ex)}"><p class="hint">Nota 4,0 al alcanzar este porcentaje. Escala de 1,0 a 7,0.</p></div><div class="field"><label class="ocr-option"><input type="checkbox" id="exam-immediate" ${ex.resultado_inmediato!==false?"checked":""}> Entregar puntaje, nota y retroalimentación cualitativa al finalizar (solo alternativas)</label><p class="hint">No se muestran aciertos, errores, categorías específicas ni la pauta.</p></div><details class="workspace-details"><summary>Orden de la evaluación</summary><section class="shuffle-settings"><label class="ocr-option"><input type="checkbox" id="exam-shuffle-questions" ${ex.shuffle_questions?'checked':''}> Aleatorizar preguntas para cada estudiante</label><label class="ocr-option"><input type="checkbox" id="exam-shuffle-options" ${ex.shuffle_options?'checked':''}> Aleatorizar alternativas para cada estudiante</label><p class="hint">Se conserva la pauta, los puntajes y las categorías originales. El orden de cada intento permanece estable al recargar. Desactiva la opción correspondiente si hay preguntas que dependen de las anteriores o alternativas como «todas las anteriores».</p></section></details><details class="workspace-details"><summary>Integridad de la evaluación</summary>${integrityEditor(ex)}</details><div class="field"><label>Código de acceso</label><span class="code">${esc(ex.code)}</span></div></section></div><aside class="workspace-actions"><section class="card"><h2>Acciones</h2><div class="workspace-action-buttons"><button class="btn btn-green" data-action="publish">Guardar y publicar</button><button class="btn btn-outline" data-action="save-draft">Guardar borrador</button><button class="btn btn-outline small" data-action="generate-script">Exportar a Google Forms</button><button class="btn btn-outline small" data-action="ped-spec-preview">Ver tabla de especificaciones</button></div></section><details class="card workspace-qr-details"><summary>Acceso estudiantil · QR</summary><div id="workspace-qr-host"></div></details></aside></div>
+ <section class="workspace-questions"><div class="subhead"><h2 class="section-title" style="margin:0">Preguntas <span class="pill" id="editor-question-count">${state.draft.length}</span></h2><button class="btn btn-outline small" data-action="add-question">+ Añadir pregunta al final</button></div><div class="stack" id="question-editors">${state.draft.map(questionEditorHTML).join('')}</div><div class="btn-row" style="margin-top:22px"><button class="btn btn-outline" data-action="save-draft">Guardar borrador</button><button class="btn btn-green" data-action="publish">Guardar y publicar</button></div></section>`;
+ insertExamQR(ex);if(pendingPdf?.examId===ex.id)showPDFReview(pendingPdf);
+}
+function editorSummary(){
+ const qs=state.draft.filter(q=>q.prompt?.trim()),closed=qs.filter(q=>q.kind!=='short'),keyed=closed.filter(q=>q.correct?.length),classified=qs.filter(q=>tagsOf(q.categories).some(Boolean));
+ return [['Preguntas',qs.length],['Con pauta',keyed.length+' / '+closed.length],['Con categorías',classified.length+' / '+qs.length]].map(([label,v])=>'<div><strong>'+v+'</strong><span>'+label+'</span></div>').join('');
+}
+function updateEditorSummary(){if(state.view!=='editor')return;collectDraft();const root=$('#editor-summary');if(root)root.innerHTML=editorSummary()}
 
 /* Editor matemático por pregunta. Las fórmulas se guardan como texto LaTeX. */
 function inferredEditorMode(q){
@@ -652,7 +709,7 @@ async function exportSavedExamScript(id){
  finally{pedagogy=previous}
 }
 function examImportHTML(){
- return '<section class="import-card"><div class="eyebrow">01 · Evaluación</div><h3>Importar prueba</h3><p class="hint">Carga Word (.docx), PDF o script. Se extraen solo los enunciados y alternativas en su orden original. En Word se respetan las celdas de las tablas; en PDF escaneado se utiliza OCR en español.</p>'+dropZoneHTML('exam')+'<label class="ocr-option"><input type="checkbox" id="force-pdf-ocr"> Forzar OCR en todas las páginas del PDF</label><div id="pdf-review"></div><details class="ped-import-paste"><summary>O pegar Google Apps Script</summary><textarea id="script-input" class="input" rows="5" placeholder="Pega el código de tu evaluación">'+esc(state.importText)+'</textarea><button type="button" class="btn btn-outline small" data-action="import-script">Analizar script</button></details></section>';
+ return '<section class="import-card workspace-import"><div class="eyebrow">01 · Evaluación</div><h3>Importar prueba</h3><p class="hint">Word, PDF o script. Solo preguntas y alternativas.</p>'+dropZoneHTML('exam')+'<label class="ocr-option"><input type="checkbox" id="force-pdf-ocr"> Forzar OCR en todas las páginas del PDF</label><div id="pdf-review"></div><details class="ped-import-paste"><summary>O pegar Google Apps Script</summary><textarea id="script-input" class="input" rows="5" placeholder="Pega el código de tu evaluación">'+esc(state.importText)+'</textarea><button type="button" class="btn btn-outline small" data-action="import-script">Analizar script</button></details></section>';
 }
 function setImportStatus(kind,message,error=false){
  importStatus[kind]={examId:state.exam?.id,message,error};
@@ -771,11 +828,8 @@ function categoryFields(q){
  return '<div class="ped-category-grid">'+dimensionsOf(pedagogy.dimensions).map((d,i)=>'<div class="field"><label>'+esc(d)+'</label><input data-field="category-'+i+'" maxlength="160" value="'+esc(tags[i])+'" placeholder="Opcional"></div>').join('')+'</div>';
 }
 function specEditorHTML(){
- return '<section class="card ped-spec"><div class="eyebrow">02 · Clasificación pedagógica</div><h3>Tabla de especificaciones</h3><p class="hint">Hasta tres dimensiones opcionales por pregunta. Cambia los nombres aquí y revisa los valores en cada pregunta antes de publicar.</p>'+
- (pedagogy.ready===false?'<p class="notice warning">Para guardar categorías y correcciones abiertas debes ejecutar actualizacion_v5.sql en Supabase.</p>':'')+
- '<div class="ped-category-grid">'+dimensionsOf(pedagogy.dimensions).map((d,i)=>'<div class="field"><label>Dimensión '+(i+1)+'</label><input id="ped-dim-'+i+'" maxlength="80" value="'+esc(d)+'"></div>').join('')+'</div>'+
- '<div class="btn-row"><button type="button" class="btn btn-outline small" data-action="ped-dim-refresh">Actualizar nombres</button><button type="button" class="btn btn-outline small" data-action="ped-spec-preview">Ver tabla</button></div>'+dropZoneHTML('spec')+''+
- '<details style="margin-top:12px"><summary>Pegar tabla de especificaciones</summary><textarea id="spec-table" class="input" rows="5" placeholder="Pregunta | Conocimiento | Habilidad | Eje temático&#10;1 | Personajes | Interpretar | Identidad"></textarea><button type="button" class="btn btn-outline small" data-action="ped-spec-paste">Interpretar tabla</button></details><div id="ped-spec-review"></div></section>';
+ return '<section class="import-card workspace-import"><div class="eyebrow">02 · Clasificación pedagógica</div><h3>Importar tabla de especificaciones</h3>'+dropZoneHTML('spec')+
+ '<details class="workspace-details"><summary>Dimensiones y entrada manual</summary><div class="ped-category-grid">'+dimensionsOf(pedagogy.dimensions).map((d,i)=>'<div class="field"><label>Dimensión '+(i+1)+'</label><input id="ped-dim-'+i+'" maxlength="80" value="'+esc(d)+'"></div>').join('')+'</div><button type="button" class="btn btn-outline small" data-action="ped-dim-refresh">Actualizar nombres</button><textarea id="spec-table" class="input" rows="4" placeholder="Pregunta | Conocimiento | Habilidad | Eje temático"></textarea><button type="button" class="btn btn-outline small" data-action="ped-spec-paste">Interpretar tabla</button></details><button type="button" class="btn btn-outline small" data-action="ped-spec-preview">Ver tabla</button><div id="ped-spec-review"></div></section>';
 }
 function applyImportedSpecs(items,rows,bySource=false){
  let matched=0,miss=[];
@@ -802,8 +856,10 @@ function mergeScriptSpecs(items,src){
  return items;
 }
 function showSpecPreview(message=''){
- const panel=$('#ped-spec-review');if(!panel)return;
- panel.innerHTML=(message?'<p class="notice">'+esc(message)+'</p>':'')+'<div class="table-wrap"><table><thead><tr><th>Pregunta</th>'+dimensionsOf(pedagogy.dimensions).map(d=>'<th>'+esc(d)+'</th>').join('')+'</tr></thead><tbody>'+state.draft.map((q,i)=>'<tr><td>'+(i+1)+'</td>'+tagsOf(q.categories).map(c=>'<td>'+esc(c||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ const old=$('#workspace-spec-dialog');if(old)old.remove();
+ const dialog=document.createElement('dialog');dialog.className='workspace-dialog workspace-spec-dialog';dialog.id='workspace-spec-dialog';
+ dialog.innerHTML='<div class="subhead"><h2>Tabla de especificaciones</h2><button class="btn btn-outline small" data-action="close-workspace-dialog">Cerrar</button></div>'+(message?'<p class="hint">'+esc(message)+'</p>':'')+'<div class="table-wrap workspace-spec-table"><table><thead><tr><th>Pregunta</th>'+dimensionsOf(pedagogy.dimensions).map(d=>'<th>'+esc(d)+'</th>').join('')+'</tr></thead><tbody>'+state.draft.map((q,i)=>'<tr><td>'+(i+1)+'</td>'+tagsOf(q.categories).map(c=>'<td>'+esc(c||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ dialog.addEventListener('close',()=>dialog.remove());app.append(dialog);dialog.showModal();
 }
 function previewSpecImport(parsed){
  if(!parsed.rows.length)throw Error('No se reconocieron filas. Usa columnas Pregunta, '+pedagogy.dimensions.join(', ')+', separadas por | o tabuladores.');
@@ -1327,7 +1383,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
  if(a==='ped-dim-refresh'){collectDraft();editor();return}
  if(a==='ped-spec-preview'){collectDraft();showSpecPreview();return}
  if(a==='ped-spec-paste'){collectDraft();previewSpecImport(parseSpecificationTable($('#spec-table').value,pedagogy.dimensions));return}
- if(a==='ped-spec-apply'){collectDraft();if(pendingSpecExamId!==state.exam.id||pendingSpecSignature!==JSON.stringify(state.draft.map(q=>q.prompt)))throw Error('Las preguntas cambiaron desde la vista previa. Vuelve a importar la tabla.');const r=applyImportedSpecs(state.draft,pendingSpecRows);pendingSpecRows=[];setImportStatus('spec',r.matched+' filas aplicadas.'+(r.miss.length?' No vinculadas: '+r.miss.join(', '):''));editor();showSpecPreview(r.matched+' filas aplicadas.'+(r.miss.length?' No vinculadas: '+r.miss.join(', '):''));return}
+ if(a==='ped-spec-apply'){collectDraft();if(pendingSpecExamId!==state.exam.id||pendingSpecSignature!==JSON.stringify(state.draft.map(q=>q.prompt)))throw Error('Las preguntas cambiaron desde la vista previa. Vuelve a importar la tabla.');const r=applyImportedSpecs(state.draft,pendingSpecRows);pendingSpecRows=[];setImportStatus('spec',r.matched+' filas aplicadas.'+(r.miss.length?' No vinculadas: '+r.miss.join(', '):''));editor();toast(r.matched+' filas aplicadas.'+(r.miss.length?' No vinculadas: '+r.miss.join(', '):''));return}
  if(a==='ped-spec-cancel'){pendingSpecRows=[];pendingSpecExamId=null;$('#ped-spec-review').innerHTML='';setImportStatus('spec','Importación cancelada.');return}
  if(a==='duration-preset'){const field=$('#exam-duration');if(field){field.value=b.dataset.minutes;field.focus()}return}
   if(a==='download-qr'){downloadExamQR();toast('Código QR descargado');return}
@@ -1359,6 +1415,7 @@ app.addEventListener('submit',async e=>{e.preventDefault();const form=e.target;
  if(form.id==='student-code-form'){studentEntrance($('#join-code').value);return}
  if(form.id==='student-join-form'){const btn=form.querySelector('button[type=submit]');btn.disabled=true;try{const fullRequest=askFullscreen();await studentBegin(state.joinCode,$('#join-name').value,chosenSchoolCourse(),$('#join-list').value,$('#join-email').value);const full=await fullRequest;if(!full)toast('El navegador no permitió pantalla completa. Usa el botón para intentarlo de nuevo.');fullscreenBanner()}catch(ex){err(ex);btn.disabled=false;if(document.fullscreenElement&&state.view==='student-join')document.exitFullscreen().catch(()=>{})}}});
 app.addEventListener('change',async e=>{
+ if(state.view==='editor'&&e.target.closest('#question-editors'))updateEditorSummary();
  if(e.target.id==='workspace-status'){workspaceStatus=e.target.value;renderWorkspaceList();return}
  if(e.target.id==='join-level'){updateSchoolCourse();return}
  if(e.target.dataset.pdfIndex!==undefined&&pendingPdf?.examId===state.exam?.id){const index=Number(e.target.dataset.pdfIndex);if(e.target.checked)pendingPdf.excluded.delete(index);else pendingPdf.excluded.add(index);const n=$('#pdf-selected-count');if(n)n.textContent=(pendingPdf.parsed.questions.length-pendingPdf.excluded.size)+' de '+pendingPdf.parsed.questions.length+' preguntas seleccionadas.';return}
